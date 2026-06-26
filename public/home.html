@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home — Deepak Jewellers POS</title><link rel="stylesheet" href="app.css">
+</head><body>
+<div class="bar" id="bar"></div>
+<div class="wrap">
+  <h2 class="sec">Welcome 👋</h2>
+  <div class="stat" id="stat"></div>
+  <div class="tiles" id="tiles"></div>
+</div>
+<div class="nav" id="nav"></div>
+<script src="common.js"></script>
+<script>
+  var u=guard(); if(u){ chrome('home.html');
+  var T=[
+    {href:'sell.html',ic:'🛒',t:'New Sale / Scan',s:'Scan barcode & bill',roles:['admin','accountant','sales']},
+    {href:'inventory.html',ic:'💎',t:'Inventory',s:'Items & barcodes',roles:['admin','accountant','sales']},
+    {href:'bills.html',ic:'🧾',t:'Bills',s:'View & collect payment',roles:['admin','accountant','sales']},
+    {href:'reports.html',ic:'📊',t:'Reports',s:'Sales & stock value',roles:['admin','accountant']},
+    {href:'users.html',ic:'👥',t:'Staff / Users',s:'Manage logins',roles:['admin']},
+  ];
+  document.getElementById('tiles').innerHTML=T.filter(x=>x.roles.includes(u.role)).map(x=>'<a class="tile" href="'+x.href+'"><div class="ic">'+x.ic+'</div><div class="t">'+x.t+'</div><div class="s">'+x.s+'</div></a>').join('');
+  // quick stats (admin/accountant get sales; sales gets item count)
+  (async function(){
+    try{
+      if(u.role==='sales'){
+        var items=await api('/items'); var bills=await api('/bills');
+        document.getElementById('stat').innerHTML=
+          '<div class="b"><div class="n">'+items.length+'</div><div class="l">Items in stock list</div></div>'+
+          '<div class="b"><div class="n">'+bills.filter(b=>b.status==='unpaid').length+'</div><div class="l">Unpaid bills</div></div>';
+      } else {
+        var s=await api('/reports/summary');
+        document.getElementById('stat').innerHTML=
+          '<div class="b"><div class="n">'+INR(s.todaySales)+'</div><div class="l">Today\'s sales</div></div>'+
+          '<div class="b"><div class="n">'+INR(s.totalSales)+'</div><div class="l">Total paid sales</div></div>'+
+          '<div class="b"><div class="n">'+s.unpaidCount+'</div><div class="l">Unpaid bills</div></div>'+
+          '<div class="b"><div class="n">'+s.itemCount+'</div><div class="l">Items</div></div>';
+      }
+    }catch(e){}
+  })();
+  }
+</script>
+</body></html>

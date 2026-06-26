@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reports — Deepak Jewellers POS</title><link rel="stylesheet" href="app.css">
+</head><body>
+<div class="bar" id="bar"></div>
+<div class="wrap">
+  <h2 class="sec">Reports 📊</h2>
+  <div class="stat" id="stat"></div>
+  <div class="card" style="margin-bottom:14px"><h3 class="serif" style="color:var(--maroon);margin-bottom:8px">Best-selling items</h3><div id="top"></div></div>
+  <div class="card"><h3 class="serif" style="color:var(--maroon);margin-bottom:8px">Sold / out of stock</h3><div id="low"></div></div>
+</div>
+<div class="nav" id="nav"></div>
+<script src="common.js"></script>
+<script>
+  var u=guard(['admin','accountant']); if(u){ chrome('home.html');
+  (async function(){
+    var s=await api('/reports/summary');
+    document.getElementById('stat').innerHTML=
+      '<div class="b"><div class="n">'+INR(s.todaySales)+'</div><div class="l">Today\'s sales</div></div>'+
+      '<div class="b"><div class="n">'+INR(s.totalSales)+'</div><div class="l">Total paid sales</div></div>'+
+      '<div class="b"><div class="n">'+s.paidCount+'</div><div class="l">Paid bills</div></div>'+
+      '<div class="b"><div class="n">'+s.unpaidCount+'</div><div class="l">Unpaid bills</div></div>'+
+      '<div class="b"><div class="n">'+INR(s.stockValue)+'</div><div class="l">Stock value (cost)</div></div>'+
+      '<div class="b"><div class="n">'+s.itemCount+'</div><div class="l">Total items</div></div>';
+    document.getElementById('top').innerHTML = s.topItems.length? s.topItems.map(t=>'<div class="row" style="margin-bottom:6px"><div>'+t[0]+'</div><b>'+t[1]+' sold</b></div>').join('') : '<p class="muted">No sales yet.</p>';
+    document.getElementById('low').innerHTML = s.lowStock.length? s.lowStock.map(l=>'<div class="row" style="margin-bottom:6px"><div>'+l.name+' <span class="meta">('+l.code+')</span></div><b style="color:var(--bad)">SOLD</b></div>').join('') : '<p class="muted">Nothing sold out yet.</p>';
+  })();
+  }
+</script>
+</body></html>

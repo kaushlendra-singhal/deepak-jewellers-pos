@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bills — Deepak Jewellers POS</title><link rel="stylesheet" href="app.css">
+</head><body>
+<div class="bar" id="bar"></div>
+<div class="wrap">
+  <h2 class="sec">Bills 🧾</h2>
+  <div style="display:flex;gap:8px;margin-bottom:12px">
+    <select id="flt" onchange="render()" style="max-width:200px"><option value="all">All bills</option><option value="unpaid">Unpaid only</option><option value="paid">Paid only</option></select>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div id="list"></div>
+</div>
+<div class="ov" id="ov"><div class="modal"><div id="detail"></div>
+  <button class="btn gray block" style="margin-top:12px" onclick="document.getElementById('ov').classList.remove('show')">Close</button>
+</div></div>
+<div class="nav" id="nav"></div>
+<script src="common.js"></script>
+<script>
+  var u=guard(); if(u){ chrome('bills.html'); var ALL=[];
+  function show(t,ok){var m=document.getElementById('msg');m.className='msg '+(ok?'ok':'err');m.textContent=t;}
+  async function load(){ ALL=await api('/bills'); render(); }
+  function render(){
+    var f=document.getElementById('flt').value;
+    var list=ALL.filter(b=>f==='all'||b.status===f);
+    document.getElementById('list').innerHTML = list.length? list.map(function(b){
+      var wa='https://wa.me/'+(b.customerPhone?('91'+b.customerPhone.replace(/\\D/g,'')):'')+'?text='+encodeURIComponent('Bill '+b.billNo+': '+location.origin+'/bill.html?t='+b.token);
+      return '<div class="row"><div><b>'+b.billNo+'</b> <span class="pill '+b.status+'">'+b.status.toUpperCase()+(b.paymentMode?(' · '+b.paymentMode):'')+'</span>'+
+        '<div class="meta">'+b.customerName+(b.customerPhone?(' · '+b.customerPhone):'')+' · '+b.count+' item(s) · '+new Date(b.createdAt).toLocaleString()+'</div></div>'+
+        '<div style="text-align:right"><div style="font-weight:700;color:var(--maroon)">'+INR(b.total)+'</div>'+
+        '<div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm gray" onclick="openBill('+b.id+')">View</button>'+
+        (b.status==='unpaid'?'<button class="btn sm dark" onclick="cash('+b.id+')">Cash paid</button>':'')+'</div></div></div>';
+    }).join('') : '<p class="muted">No bills.</p>';
+  }
+  async function openBill(id){ var b=await api('/bills/'+id); var link=location.origin+'/bill.html?t='+b.token;
+    document.getElementById('detail').innerHTML='<h3 class="serif" style="color:var(--maroon)">'+b.billNo+' <span class="pill '+b.status+'">'+b.status.toUpperCase()+'</span></h3>'+
+      '<p class="muted">'+b.customerName+(b.customerPhone?(' · '+b.customerPhone):'')+'</p>'+
+      '<table style="margin-top:10px"><tr><th>Item</th><th>Qty</th><th class="right">Amount</th></tr>'+
+      b.items.map(i=>'<tr><td>'+i.name+'<div class="meta">'+i.code+'</div></td><td>'+i.qty+'</td><td class="right">'+INR(i.amount)+'</td></tr>').join('')+
+      '</table><div style="margin-top:10px;text-align:right">Subtotal '+INR(b.subTotal)+'<br>Discount −'+INR(b.discount)+'<br>GST ('+b.gstPercent+'%) '+INR(b.gst)+'<br><b style="font-size:17px;color:var(--maroon)">Total '+INR(b.total)+'</b></div>'+
+      '<div style="margin-top:12px"><button class="btn sm gray" onclick="navigator.clipboard.writeText(\''+link+'\');this.textContent=\'Copied!\'">Copy customer link</button></div>';
+    document.getElementById('ov').classList.add('show');
+  }
+  async function cash(id){ try{ await api('/bills/'+id+'/pay-cash','POST'); show('Marked paid (cash).',true); load(); }catch(e){ show(e.message,false); } }
+  load();
+  Object.assign(window,{render:render,openBill:openBill,cash:cash});
+  }
+</script>
+</body></html>

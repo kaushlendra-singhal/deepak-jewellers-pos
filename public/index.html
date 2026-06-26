@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deepak Jewellers POS — Login</title><link rel="stylesheet" href="app.css">
+<style>body{padding-bottom:0}.login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(150deg,#6e1133,#2a0a18)}
+.box{background:#fff;border-radius:20px;max-width:400px;width:100%;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(160deg,#ffe7a8,#a6802f);display:grid;place-items:center;color:#4d0c24;font-weight:800;font-family:'Playfair Display',serif;font-size:30px;margin:0 auto 12px}
+.demo{font-size:12px;color:var(--muted);margin-top:14px;text-align:center;line-height:1.7}</style>
+</head><body>
+<div class="login"><div class="box">
+  <div class="logo">D</div>
+  <h2 class="sec center" style="margin-bottom:2px">Deepak Jewellers</h2>
+  <p class="muted center" style="margin-bottom:8px">& Handicrafts — Billing &amp; Inventory</p>
+  <label>Email</label><input id="email" type="email" placeholder="admin@deepak.com">
+  <label>Password</label><input id="password" type="password" placeholder="••••••" onkeydown="if(event.key==='Enter')go()">
+  <div class="msg" id="msg"></div>
+  <button class="btn dark block" style="margin-top:16px" onclick="go()">Login</button>
+  <div class="demo">Demo logins —<br>Admin: admin@deepak.com / admin123<br>Accountant: accounts@deepak.com / acc123<br>Sales: sales@deepak.com / sales123</div>
+</div></div>
+<script src="common.js"></script>
+<script>
+  if (Auth.user()) location.href = "home.html";
+  (async function(){try{var c=await (await fetch('/api/config')).json();if(c.trial){var p=document.createElement('p');p.className='demo';p.style.fontWeight='600';p.style.color=c.trial.expired?'#c0392b':'#6e1133';p.textContent=c.trial.expired?'⚠️ Demo expired — contact Bhoomika Digital Works 7851800273':'Demo version — '+c.trial.daysLeft+' day(s) left';document.querySelector('.box').appendChild(p);}}catch(e){}})();
+  function show(t){var m=document.getElementById('msg');m.className='msg err';m.textContent=t;}
+  async function go(){
+    try{ var r=await api('/login','POST',{email:document.getElementById('email').value,password:document.getElementById('password').value});
+      Auth.set(r.token,r.user); location.href='home.html';
+    }catch(e){ show(e.message); }
+  }
+</script>
+</body></html>

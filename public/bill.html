@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Bill — Deepak Jewellers</title><link rel="stylesheet" href="app.css">
+<style>body{padding-bottom:20px;background:#f3ecf0}.sheet{max-width:460px;margin:18px auto;padding:0 14px}</style>
+</head><body>
+<div class="sheet">
+  <div class="card" id="card"><p class="muted center">Loading your bill…</p></div>
+  <p class="center muted" style="font-size:11px;margin-top:10px">Powered by Bhoomika Digital Works</p>
+</div>
+<script src="common.js"></script>
+<script>
+  var t=new URLSearchParams(location.search).get('t');
+  async function load(){
+    try{
+      var r=await fetch('/api/public/bill/'+t); var b=await r.json();
+      if(!r.ok){ document.getElementById('card').innerHTML='<p class="center">Bill not found.</p>'; return; }
+      var paid=b.status==='paid';
+      document.getElementById('card').innerHTML=
+        '<div class="center"><div class="bar logo" style="width:54px;height:54px;border-radius:16px;background:linear-gradient(160deg,#ffe7a8,#a6802f);display:inline-grid;place-items:center;color:#4d0c24;font-weight:800;font-family:Playfair Display,serif;font-size:24px">D</div>'+
+        '<h2 class="serif" style="color:var(--maroon);margin-top:6px">'+b.shop.name+'</h2><p class="muted">'+b.shop.city+' · '+b.shop.phone+'</p></div>'+
+        '<div style="display:flex;justify-content:space-between;margin:14px 0"><b>'+b.billNo+'</b><span class="pill '+b.status+'">'+b.status.toUpperCase()+(b.paymentMode?(' · '+b.paymentMode):'')+'</span></div>'+
+        '<table><tr><th>Item</th><th>Qty</th><th class="right">Amount</th></tr>'+
+        b.items.map(i=>'<tr><td>'+i.name+'</td><td>'+i.qty+'</td><td class="right">'+INR(i.amount)+'</td></tr>').join('')+'</table>'+
+        '<div style="margin-top:12px;text-align:right;font-size:14px">Subtotal '+INR(b.subTotal)+'<br>Discount −'+INR(b.discount)+'<br>GST ('+b.gstPercent+'%) '+INR(b.gst)+'<br><b style="font-size:20px;color:var(--maroon)">Total '+INR(b.total)+'</b></div>'+
+        (paid? '<div class="msg ok" style="margin-top:16px;text-align:center">✅ Payment received. Thank you!</div>'
+             : '<button class="btn dark block" style="margin-top:16px" onclick="pay(this)">Pay Online '+INR(b.total)+'</button><p class="muted center" style="margin-top:8px">or pay by cash at the shop counter.</p>')+
+        '<div class="msg" id="m"></div>';
+    }catch(e){ document.getElementById('card').innerHTML='<p class="center">Could not load bill.</p>'; }
+  }
+  async function pay(btn){ btn.disabled=true; btn.textContent='Processing…';
+    try{ var r=await fetch('/api/public/bill/'+t+'/pay',{method:'POST'}); var d=await r.json(); if(!r.ok)throw new Error(d.error||'Failed');
+      load();
+    }catch(e){ btn.disabled=false; btn.textContent='Pay Online'; var m=document.getElementById('m'); m.className='msg err'; m.textContent=e.message; }
+  }
+  load();
+</script>
+</body></html>

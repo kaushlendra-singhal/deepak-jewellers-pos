@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: deepak-jewellers-pos
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    autoDeploy: true
+    envVars:
+      - key: TRIAL_DAYS
+        value: "7"
